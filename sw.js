@@ -1,10 +1,10 @@
 /* 262RB Rollout - offline worker.
    Bump VERSION whenever index.html changes, or phones keep the old copy. */
-const VERSION = "v7";
+const VERSION = "v8";
 const CACHE   = "rb262-" + VERSION;
 const SHELL   = ["./", "./index.html", "./checklist.txt", "./manifest.webmanifest",
                  "./icon-192.png", "./icon-512.png", "./icon-512-maskable.png",
-                 "./break-camp-water-sewer.html"];
+                 "./break-camp-water-sewer.html", "./leveling.html"];
 
 self.addEventListener("install", e => {
   e.waitUntil(

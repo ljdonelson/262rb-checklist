@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#151f27">
+<title>Leveling Calculator | 262RB</title>
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Same instrument-panel tokens as the 262RB Rollout app (index.html). */
+:root{
+  --bg:#eef1f4; --surface:#ffffff; --surface-2:#e2e7ec; --sunk:#d7dee4;
+  --fg:#16202a; --fg-dim:#5c6b78; --line:#c7d2da;
+  --accent:#0d6b76; --accent-fg:#ffffff;
+  --go:#1a7a3e; --go-bg:#d7f0e0; --go-line:#9ed4b4;
+  --warn:#8c5a00; --warn-bg:#fcecc9; --warn-line:#e2bf74;
+  --stop:#a31f27; --stop-bg:#fadadd; --stop-line:#eaa3a8;
+  --f-ui:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+  --f-cond:"IBM Plex Sans Condensed","IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono","SFMono-Regular",Consolas,monospace;
+  --r:10px;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0c1318; --surface:#151f27; --surface-2:#1c2832; --sunk:#0a1015;
+  --fg:#e7eef3; --fg-dim:#90a3b1; --line:#2a3a46;
+  --accent:#3cb6c3; --accent-fg:#06181b;
+  --go:#4fd086; --go-bg:#0f3123; --go-line:#1f6b47;
+  --warn:#e8ab42; --warn-bg:#3a2c0f; --warn-line:#7a5c1c;
+  --stop:#f4737a; --stop-bg:#3d161a; --stop-line:#7d2f36;
+  color-scheme:dark}}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-ui);
+  font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);
+  z-index:40;background:var(--surface)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.gut{padding-left:max(16px,env(safe-area-inset-left,0px));
+     padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:640px;margin:0 auto}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background:var(--surface);
+  border-bottom:1px solid var(--line)}
+.bar-in{display:flex;align-items:center;gap:10px;padding-block:8px;min-height:48px}
+.bar-in h1{font-family:var(--f-cond);font-size:17px;font-weight:700;margin:0;flex:1;min-width:0;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ib{display:flex;align-items:center;justify-content:center;min-width:44px;height:40px;
+  border-radius:8px;color:var(--fg-dim);font-family:var(--f-cond);font-weight:700;font-size:13px;
+  letter-spacing:.06em;padding:0 10px;border:1px solid var(--line);background:var(--surface-2);
+  text-decoration:none;white-space:nowrap}
+main{padding-block:16px 48px}
+section{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;
+  background:var(--surface);margin-bottom:16px;scroll-margin-top:72px}
+h2{margin:0;padding:11px 14px;background:var(--surface-2);border-bottom:1px solid var(--line);
+  font-family:var(--f-cond);font-size:15px;font-weight:700;letter-spacing:.07em;text-transform:uppercase}
+.b{padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px}
+.b p{margin:0}
+svg{display:block;width:100%;height:auto;background:var(--sunk);border-radius:8px}
+svg text{font:600 14px var(--f-ui);fill:var(--fg)}
+.tilt{transition:transform .25s}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pick button{min-height:48px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);
+  font-weight:600}
+.pick button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.pick button[aria-pressed="true"]::before{content:"\2713\00a0"}
+.num{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;gap:8px}
+.num button{min-height:60px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);
+  font-size:28px;line-height:1}
+.deg{display:flex;align-items:center;justify-content:center;border:2px solid var(--fg-dim);
+  border-radius:8px;background:var(--surface);font-size:28px;font-weight:600;cursor:text}
+.deg:focus-within{outline:3px solid var(--accent);outline-offset:2px}
+.deg input{width:2.6em;border:0;background:none;outline:0;text-align:right;padding:0;min-height:56px}
+.deg span{width:1.3em}
+.out{border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:8px;
+  padding:12px 14px;background:var(--surface-2)}
+.out .r{font-family:var(--f-cond);font-weight:700;font-size:36px;line-height:1.15;margin:2px 0 4px}
+.out .a{font-weight:600}
+.note{font-size:14.5px;color:var(--fg-dim)}
+.set label{display:grid;grid-template-columns:minmax(0,1fr) 100px;gap:12px;align-items:center;
+  font-weight:600;padding:8px 0;border-top:1px solid var(--line)}
+.set small{display:block;font-size:14px;font-weight:400;color:var(--fg-dim)}
+.set input{width:100%;min-height:48px;text-align:center;border-radius:8px;
+  border:2px solid var(--fg-dim);background:var(--surface)}
+.btn{font-family:var(--f-cond);font-weight:700;letter-spacing:.06em;font-size:13px;padding:11px 14px;
+  border-radius:8px;border:1px solid var(--line);background:var(--surface-2);min-height:44px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="top"><div class="bar-in gut">
+  <h1>Leveling Calculator</h1>
+  <button class="ib" id="clear">CLEAR</button>
+  <a class="ib" href="./" aria-label="Back to the 262RB Rollout checklist">CHECKLIST</a>
+</div></div>
+<main class="wrap gut">
+<section id="side-to-side">
+  <h2>Side to side</h2>
+  <div class="b">
+    <svg viewBox="0 0 340 170" role="img" aria-label="Trailer seen from behind, tilted to match the reading">
+<line x1="20" x2="320" y1="146" y2="146" stroke="var(--fg-dim)" stroke-width="3"/>
+<g class="tilt" id="t-side" style="transform-origin:170px 146px">
+<rect x="124" y="122" width="14" height="24" rx="3" fill="#26323b" stroke="var(--fg-dim)"/><rect x="202" y="122" width="14" height="24" rx="3" fill="#26323b" stroke="var(--fg-dim)"/>
+<rect x="115" y="22" width="110" height="106" rx="7" fill="#fff" stroke="#12202b" stroke-width="2.5"/>
+<rect x="146" y="42" width="48" height="28" rx="3" fill="#33566d"/><rect x="121" y="96" width="7" height="18" fill="#b3261e"/><rect x="212" y="96" width="7" height="18" fill="#b3261e"/>
+</g>
+<g id="a-side"><path d="M0 -26 16 -6H7V20H-7V-6H-16Z" fill="var(--accent)" stroke="var(--fg)" stroke-width="2"/></g>
+<text x="14" y="165">Driver</text><text x="326" y="165" text-anchor="end">Passenger</text>
+</svg>
+    <div class="pick" id="p-side"><button data-v="driver">Driver low</button><button data-v="passenger">Passenger low</button></div>
+    <div class="num"><button data-k="side" data-d="-1" aria-label="Side to side, down 0.1 degree">&minus;</button><label class="deg"><input id="side" inputmode="decimal" autocomplete="off" placeholder="0.0" aria-label="Side to side reading in degrees"><span>&deg;</span></label><button data-k="side" data-d="1" aria-label="Side to side, up 0.1 degree">+</button></div>
+    <div class="out" aria-live="polite"><p class="a" id="o-side-1"></p><p class="r" id="o-side-2"></p><p id="o-side-3"></p></div>
+    <p class="note">Set this while still hitched. Block both tires on the low side by the same amount.</p>
+  </div>
+</section>
+<section id="front-to-back">
+  <h2>Front to back</h2>
+  <div class="b">
+    <svg viewBox="0 0 340 170" role="img" aria-label="Trailer seen from the side with the front at right, tilted to match the reading">
+<line x1="20" x2="320" y1="146" y2="146" stroke="var(--fg-dim)" stroke-width="3"/>
+<g class="tilt" id="t-front" style="transform-origin:128px 146px">
+<path d="M246 116 296 118V123H246Z" fill="#26323b" stroke="var(--fg-dim)"/><rect x="281" y="98" width="7" height="42" fill="#26323b" stroke="var(--fg-dim)"/>
+<path d="M30 40Q30 34 36 34H222Q234 34 240 50L256 92V122H30Z" fill="#fff" stroke="#12202b" stroke-width="2.5"/>
+<rect x="50" y="56" width="24" height="64" rx="2" fill="#dfe6ea" stroke="#12202b"/><rect x="92" y="56" width="48" height="24" rx="3" fill="#33566d"/><rect x="172" y="56" width="40" height="28" rx="3" fill="#33566d"/>
+<g fill="#26323b" stroke="#9fb0ba" stroke-width="3"><circle cx="114" cy="132" r="12"/><circle cx="142" cy="132" r="12"/></g>
+</g>
+<g id="a-front"><path d="M0 -26 16 -6H7V20H-7V-6H-16Z" fill="var(--accent)" stroke="var(--fg)" stroke-width="2"/></g>
+<text x="14" y="165">Rear</text><text x="326" y="165" text-anchor="end">Front</text>
+</svg>
+    <div class="pick" id="p-front"><button data-v="high">Front high</button><button data-v="low">Front low</button></div>
+    <div class="num"><button data-k="front" data-d="-1" aria-label="Front to back, down 0.1 degree">&minus;</button><label class="deg"><input id="front" inputmode="decimal" autocomplete="off" placeholder="0.0" aria-label="Front to back reading in degrees"><span>&deg;</span></label><button data-k="front" data-d="1" aria-label="Front to back, up 0.1 degree">+</button></div>
+    <div class="out" aria-live="polite"><p class="a" id="o-front-1"></p><p class="r" id="o-front-2"></p><p id="o-front-3"></p></div>
+    <p class="note">Take a new reading after unhitching, with the wheels chocked.</p>
+  </div>
+</section>
+<section class="set">
+  <h2>Trailer measurements</h2>
+  <div class="b">
+    <p class="note">The first two are estimates until you measure. This phone remembers what you enter.</p>
+    <label for="track"><span>Tire to tire, inches<small>Outside edge of the left tire to the inside edge of the right tire</small></span><input id="track" inputmode="decimal" autocomplete="off"></label>
+    <label for="reach"><span>Jack to axles, inches<small>Tongue jack to the midpoint between the two axles, parallel to the trailer</small></span><input id="reach" inputmode="decimal" autocomplete="off"></label>
+    <label for="block"><span>Lift per block layer, inches<small>Actual height gained from one layer</small></span><input id="block" inputmode="decimal" autocomplete="off"></label>
+    <label for="tol"><span>Close enough, degrees<small>At or below this, no change is advised</small></span><input id="tol" inputmode="decimal" autocomplete="off"></label>
+    <button class="btn" id="defaults">RESTORE ESTIMATES</button>
+  </div>
+</section>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i), KEY='rb262.level.v1', STALE=12*3600*1000;
+const DEF={track:'80',reach:'216',block:'1',tol:'0.2'};
+let s={side:'',front:'',at:0,sideDir:'driver',frontDir:'high',...DEF};
+try{Object.assign(s,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+/* Readings from an earlier stop are dropped so they are never mistaken for current ones. */
+if(Date.now()-s.at>STALE)s.side=s.front='';
+const num=v=>{const t=String(v).trim().replace(',','.');return /^(\d+\.?\d*|\.\d+)$/.test(t)?+t:NaN};
+const lift=(deg,len)=>Math.sin(deg*Math.PI/180)*len;
+const frac=x=>{const n=Math.round(x*8);if(!n)return 'under 1/8 inch';const w=Math.floor(n/8),r=n%8,f=['','1/8','1/4','3/8','1/2','5/8','3/4','7/8'][r];return [w||'',f].filter(Boolean).join(' ')+(n>8?' inches':' inch')};
+const say=(k,a,b,c)=>{$('o-'+k+'-1').textContent=a;$('o-'+k+'-2').textContent=b;$('o-'+k+'-3').textContent=c};
+const arrow=(k,x,y,up,on)=>{const g=$('a-'+k);g.style.display=on?'':'none';g.setAttribute('transform',`translate(${x} ${y}) rotate(${up?0:180})`)};
+function calc(){
+  const tol=num(s.tol), okTol=tol>=0?tol:0.2;
+  for(const k of ['side','front']){
+    const deg=num(s[k]), len=num(s[k==='side'?'track':'reach']), bad=!(deg>=0&&deg<=15), badLen=!(len>0);
+    const show=bad?0:Math.min(deg*3,14);
+    $('t-'+k).style.transform=`rotate(${(k==='side'?s.sideDir==='driver':s.frontDir==='high')?-show:show}deg)`;
+    const on=!bad&&!badLen&&deg>okTol+1e-9;
+    if(k==='side')arrow(k,s.sideDir==='driver'?60:280,100,true,on);else arrow(k,316,86,s.frontDir==='low',on);
+    if(String(s[k]).trim()===''){say(k,'Enter the reading from your level','No reading yet','Pick the side, then enter the degrees.');continue}
+    if(bad||badLen){say(k,'Check your entry','No result',bad?'Enter a reading from 0 to 15 degrees.':'Enter the trailer measurement below.');continue}
+    const x=lift(deg,len), exact=x.toFixed(2)+' inches';
+    if(!on){say(k,deg?'No change needed':'Level','Level enough',deg?`Off by only ${exact}.`:'The reading is 0.');continue}
+    if(k==='side'){
+      const b=num(s.block), n=b>0?Math.round(x/b):0;
+      const blocks=b>0?(n?` Nearest is ${n} block layer${n>1?'s':''}.`:' Less than half a block layer, so blocks would overcorrect.'):'';
+      say(k,`Raise the ${s.sideDir} side tires`,frac(x),'Exact: '+exact+'.'+blocks+(x>6?' That is a lot of lift. Consider moving to a flatter spot.':''));
+    }else say(k,s.frontDir==='high'?'Lower the tongue jack':'Raise the tongue jack',frac(x),'Exact: '+exact+', measured at the jack.');
+  }
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
+const FIELDS=['side','front','track','reach','block','tol'];
+function draw(){
+  for(const f of FIELDS)if(document.activeElement!==$(f)||num($(f).value)!==num(s[f]))$(f).value=s[f];
+  for(const k of ['side','front'])for(const b of $('p-'+k).children)b.setAttribute('aria-pressed',b.dataset.v===s[k+'Dir']);
+  calc();save();
+}
+for(const f of FIELDS){$(f).addEventListener('input',e=>{s[f]=e.target.value;s.at=Date.now();calc();save()});$(f).addEventListener('focus',e=>e.target.select())}
+for(const k of ['side','front'])$('p-'+k).addEventListener('click',e=>{const b=e.target.closest('button');if(b){s[k+'Dir']=b.dataset.v;draw()}});
+document.querySelectorAll('.step button').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.k;s.at=Date.now();s[k]=Math.min(15,Math.max(0,(num(s[k])||0)+b.dataset.d*0.1)).toFixed(1);draw()}));
+$('clear').addEventListener('click',()=>{s.side=s.front='';draw()});
+$('defaults').addEventListener('click',()=>{Object.assign(s,DEF);draw()});
+draw();
+}
+</script>
+</body>
+</html>

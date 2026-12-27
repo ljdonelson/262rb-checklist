@@ -186,6 +186,14 @@ main{padding-block:16px 40px}
 .it.na .tx{font-style:italic;color:var(--na-fg);font-weight:400}
 .it.na .bx{border-color:var(--na-fg);border-style:dashed}
 .tx{flex:1;min-width:0}
+/* An item with a companion tool keeps its own tap target; the tool is a separate link beside it. */
+.itw{display:flex;align-items:center;gap:8px;padding-right:10px;border-bottom:1px solid var(--line)}
+.itw:last-child{border-bottom:0}
+.itw .it{flex:1;min-width:0;border-bottom:0}
+a.tool{flex:none;display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 12px;
+  border-radius:8px;border:1.5px solid var(--accent);color:var(--accent);background:var(--surface);
+  font-family:var(--f-cond);font-weight:700;font-size:13px;letter-spacing:.06em;text-decoration:none}
+a.tool:active{background:var(--surface-2)}
 .it .wln{display:block;border-bottom:1px dashed var(--line);height:1.1em}
 
 /* ---- step mode -------------------------------------------------- */
@@ -744,6 +752,13 @@ const SELECTORS = {
 };
 const LINK_TO_ROLLOUT = ["1","2","4","D"];
 const ROLLOUT_ID = "R";
+/* Items that open a companion page. Matched on item text, so the checklist
+   content stays plain and locally edited lists get the button too. */
+const TOOLS = [
+  [/^side to side level checked/i,"leveling.html#side-to-side","LEVEL CALC"],
+  [/^front to rear level set/i,"leveling.html#front-to-back","LEVEL CALC"]
+];
+const K_RETURN="rb262.return.v1";
 const K_STATE="rb262.state.v1", K_CONTENT="rb262.content.v1";
 
 /* ---------- storage ---------- */
@@ -856,6 +871,26 @@ document.addEventListener("visibilitychange",()=>{
   if(document.visibilityState==="visible" && VIEW.name==="phase") wake(true);
 });
 
+/* ---------- companion tools ---------- */
+function toolLink(text){
+  const m=TOOLS.find(o=>o[0].test(text));
+  return m ? '<a class="tool" data-tool href="'+m[1]+'">'+m[2]+'</a>' : "";
+}
+/* Opening a tool leaves this page, so note the place and come back to it. */
+function rememberPlace(){
+  try{sessionStorage.setItem(K_RETURN,JSON.stringify({view:VIEW,step:STEP,col:COLLAPSED,y:window.scrollY}))}catch(e){}
+}
+function restorePlace(){
+  let p=null;
+  try{p=JSON.parse(sessionStorage.getItem(K_RETURN)||"null");sessionStorage.removeItem(K_RETURN)}catch(e){}
+  if(!p || !p.view || p.view.name!=="phase" || !byId(p.view.id)) return false;
+  VIEW=p.view; STEP=p.step||0; COLLAPSED=p.col||{};
+  render(); window.scrollTo(0,p.y||0); return true;
+}
+addEventListener("pageshow",e=>{
+  if(e.persisted) try{sessionStorage.removeItem(K_RETURN)}catch(err){}
+});
+
 /* ---------- render ---------- */
 function annunciator(s,ph){
   const cls = s.level==="go"?"s-go":s.level==="stop"?"s-stop":"s-warn";
@@ -896,7 +931,9 @@ function render(){
   if(!tabs.hidden){
     tabs.innerHTML = tabStrip();
     const cur=tabs.querySelector('[aria-current="true"]');
-    if(cur) cur.scrollIntoView({block:"nearest",inline:"center"});
+    /* Center the tab sideways only; scrollIntoView also moved the page. */
+    if(cur) tabs.scrollLeft += cur.getBoundingClientRect().left - tabs.getBoundingClientRect().left
+      - (tabs.clientWidth-cur.offsetWidth)/2;
   }
   wake(VIEW.name==="phase");
 }
@@ -952,8 +989,9 @@ function listView(ph){
     if(!open){h+='<section class="sec"><div>';open=true}
     if(r.t==="N"){ h+='<div class="it"><span class="bx"></span><span class="tx"><span class="wln"></span></span></div>'; return }
     const na=!applies(r,sup), on=!!ck[r.key];
-    h+='<button class="it'+(on?" on":"")+(r.c?" crit":"")+(na?" na":"")+'" data-tog="'+esc(r.key)+
-       '"><span class="bx">'+(on?"✓":"")+'</span><span class="tx">'+esc(r.x)+'</span></button>';
+    const tool=toolLink(r.x);
+    h+=(tool?'<div class="itw">':"")+'<button class="it'+(on?" on":"")+(r.c?" crit":"")+(na?" na":"")+'" data-tog="'+esc(r.key)+
+       '"><span class="bx">'+(on?"✓":"")+'</span><span class="tx">'+esc(r.x)+'</span></button>'+(tool?tool+'</div>':"");
   });
   if(open)h+='</div></section>';
   return h;
@@ -978,6 +1016,7 @@ function stepView(ph){
   h+='</div><div class="stage'+(cur.r.c&&!on?" crit":"")+'">'+
      (cur.r.c?'<span class="badge">CRITICAL</span>':"")+
      '<p class="qtext">'+esc(cur.r.x)+'</p>'+
+     toolLink(cur.r.x)+
      (on?'<span class="ack">✓ CHECKED</span>':"")+'</div>'+
      '<div class="acts">'+
      (on?'<button class="big big-un" data-step="uncheck">UNCHECK</button>'
@@ -1062,6 +1101,7 @@ function flash(id,text,ok){
 }
 
 document.addEventListener("click",e=>{
+  if(e.target.closest("[data-tool]")){ rememberPlace(); return }
   const t=e.target.closest("[data-go],[data-act],[data-tog],[data-sel],[data-step],[data-col]");
   if(!t) return;
 
@@ -1147,7 +1187,7 @@ el("back").addEventListener("click",()=>{
 el("mode").addEventListener("click",()=>{
   VIEW.step=!VIEW.step; STEP=0; window.scrollTo(0,0); render();
 });
-render();
+if(!restorePlace()) render();
 loadPublished();
 </script>
 <script>
